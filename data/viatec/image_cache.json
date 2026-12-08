@@ -45618,5 +45618,15 @@
     "w": 432,
     "h": 432,
     "transform_url": "https://wsrv.nl/?url=https%3A%2F%2Fviatec.ua%2Fupload%2F2%2Fmerlion-orbus.webp&w=640&h=640&fit=contain&bg=white&cbg=white&output=jpg&q=90"
+  },
+  "https://viatec.ua/upload/images/prod/DS-1275ZJ-SUS-BLACK-(%D0%A3%D0%9A%D0%A0%D0%90%D0%98%D0%9D%D0%90).jpg": {
+    "w": 352,
+    "h": 301,
+    "transform_url": "https://wsrv.nl/?url=https%3A%2F%2Fviatec.ua%2Fupload%2Fimages%2Fprod%2FDS-1275ZJ-SUS-BLACK-%28%25D0%25A3%25D0%259A%25D0%25A0%25D0%2590%25D0%2598%25D0%259D%25D0%2590%29.jpg&w=640&h=640&fit=contain&bg=white&cbg=white&output=jpg&q=90"
+  },
+  "https://viatec.ua/upload/2/izovktr-100auto.webp": {
+    "w": 642,
+    "h": 642,
+    "transform_url": "https://wsrv.nl/?url=https%3A%2F%2Fviatec.ua%2Fupload%2F2%2Fizovktr-100auto.webp&w=640&h=640&fit=contain&bg=white&cbg=white&output=jpg&q=90"
   }
 }
