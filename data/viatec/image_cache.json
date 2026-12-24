@@ -46348,5 +46348,55 @@
     "w": 852,
     "h": 852,
     "transform_url": "https://wsrv.nl/?url=https%3A%2F%2Fviatec.ua%2Fupload%2F2%2FW-PB200LPB5BK-PDD21.webp&w=640&h=640&fit=contain&bg=white&cbg=white&output=jpg&q=90"
+  },
+  "https://viatec.ua/upload/images/prod/2023-04/HDR-60-24.webp": {
+    "w": 912,
+    "h": 912,
+    "transform_url": "https://wsrv.nl/?url=https%3A%2F%2Fviatec.ua%2Fupload%2Fimages%2Fprod%2F2023-04%2FHDR-60-24.webp&w=640&h=640&fit=contain&bg=white&cbg=white&output=jpg&q=90"
+  },
+  "https://viatec.ua/upload/2/merl-128-12-5k-ebike.webp": {
+    "w": 442,
+    "h": 442,
+    "transform_url": "https://wsrv.nl/?url=https%3A%2F%2Fviatec.ua%2Fupload%2F2%2Fmerl-128-12-5k-ebike.webp&w=640&h=640&fit=contain&bg=white&cbg=white&output=jpg&q=90"
+  },
+  "https://viatec.ua/upload/2/CW-PB300LP05BK.webp": {
+    "w": 807,
+    "h": 807,
+    "transform_url": "https://wsrv.nl/?url=https%3A%2F%2Fviatec.ua%2Fupload%2F2%2FCW-PB300LP05BK.webp&w=640&h=640&fit=contain&bg=white&cbg=white&output=jpg&q=90"
+  },
+  "https://viatec.ua/upload/2/CW-PB300LP05BK4.webp": {
+    "w": 807,
+    "h": 807,
+    "transform_url": "https://wsrv.nl/?url=https%3A%2F%2Fviatec.ua%2Fupload%2F2%2FCW-PB300LP05BK4.webp&w=640&h=640&fit=contain&bg=white&cbg=white&output=jpg&q=90"
+  },
+  "https://viatec.ua/upload/2/CW-PB300LP05BK7.webp": {
+    "w": 807,
+    "h": 807,
+    "transform_url": null
+  },
+  "https://viatec.ua/upload/2/CW-PB300LP05BK11.webp": {
+    "w": 807,
+    "h": 807,
+    "transform_url": null
+  },
+  "https://viatec.ua/upload/2/CW-PB500LP02BK.webp": {
+    "w": 834,
+    "h": 834,
+    "transform_url": "https://wsrv.nl/?url=https%3A%2F%2Fviatec.ua%2Fupload%2F2%2FCW-PB500LP02BK.webp&w=640&h=640&fit=contain&bg=white&cbg=white&output=jpg&q=90"
+  },
+  "https://viatec.ua/upload/2/CW-PB500LP02BK23.webp": {
+    "w": 834,
+    "h": 834,
+    "transform_url": "https://wsrv.nl/?url=https%3A%2F%2Fviatec.ua%2Fupload%2F2%2FCW-PB500LP02BK23.webp&w=640&h=640&fit=contain&bg=white&cbg=white&output=jpg&q=90"
+  },
+  "https://viatec.ua/upload/2/CW-PB500LP02BK24.webp": {
+    "w": 834,
+    "h": 834,
+    "transform_url": null
+  },
+  "https://viatec.ua/upload/2/CW-PB500LP02BK27.webp": {
+    "w": 834,
+    "h": 834,
+    "transform_url": null
   }
 }
