@@ -46333,5 +46333,20 @@
     "w": 796,
     "h": 796,
     "transform_url": "https://wsrv.nl/?url=https%3A%2F%2Fviatec.ua%2Fupload%2F2%2FVLC-07BR-1%D0%9C3.webp&w=640&h=640&fit=contain&bg=white&cbg=white&output=jpg&q=90"
+  },
+  "https://viatec.ua/upload/2/CW-PB200LPB5BK-PDD21.webp": {
+    "w": 852,
+    "h": 852,
+    "transform_url": "https://wsrv.nl/?url=https%3A%2F%2Fviatec.ua%2Fupload%2F2%2FCW-PB200LPB5BK-PDD21.webp&w=640&h=640&fit=contain&bg=white&cbg=white&output=jpg&q=90"
+  },
+  "https://viatec.ua/upload/2/CW-PB200LPB5BK-PDD2124.webp": {
+    "w": 852,
+    "h": 852,
+    "transform_url": null
+  },
+  "https://viatec.ua/upload/2/W-PB200LPB5BK-PDD21.webp": {
+    "w": 852,
+    "h": 852,
+    "transform_url": "https://wsrv.nl/?url=https%3A%2F%2Fviatec.ua%2Fupload%2F2%2FW-PB200LPB5BK-PDD21.webp&w=640&h=640&fit=contain&bg=white&cbg=white&output=jpg&q=90"
   }
 }
