@@ -27,3 +27,4 @@ openpyxl>=3.1
 
 # Images
 Pillow>=12.2.0
+pypdf
