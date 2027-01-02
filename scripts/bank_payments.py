@@ -1,6 +1,8 @@
-"""Create monobank payment import workbooks from invoice PDFs.
- 
- python scripts/monobank_payments.py
+"""Create monobank and NovaPay payment import workbooks from invoice PDFs.
+
+Run: python scripts/bank_payments.py
+Use --bank monobank or --bank novapay to select one bank.
+Use --dry-run to validate without creating files.
 """
 from __future__ import annotations
 
@@ -21,24 +23,41 @@ from pypdf import PdfReader
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INVOICE_DIR = PROJECT_ROOT / "data" / "invoice"
-TEMPLATE_NAME = "monobank-import-payments.xlsx"
 
-# Buyer names and payer accounts supplied by the user.
+
+@dataclass(frozen=True)
+class Payer:
+    name: str
+    iban: str
+    tax_id: str
+
+
+# Buyer details supplied by the user.
 PAYERS = {
-    "uri": (
+    "uri": Payer(
         "ФІЗИЧНА ОСОБА-ПІДПРИЄМЕЦЬ ШПУРИК ЮРІЙ ВАЛЕНТИНОВИЧ",
         "UA073220010000026005350021483",
+        "2707316132",
     ),
-    "emma": (
+    "emma": Payer(
         "ФІЗИЧНА ОСОБА-ПІДПРИЄМЕЦЬ ШПУРИК ЕММА ПИЛИПІВНА",
         "UA303220010000026009380099469",
+        "2731507620",
     ),
 }
-HEADERS = (
-    "№", "IBAN платника", "Сума", "Валюта (UAH/USD/EUR)",
-    "IBAN отримувача", "Назва отримувача",
-    "Ідентифікаційний код отримувача", "Призначення платежу",
-)
+
+BANK_HEADERS = {
+    "monobank": (
+        "№", "IBAN платника", "Сума", "Валюта (UAH/USD/EUR)",
+        "IBAN отримувача", "Назва отримувача",
+        "Ідентифікаційний код отримувача", "Призначення платежу",
+    ),
+    "novapay": (
+        "Сума", "Валюта", "Призначення", "ЄДРПОУ/ІПН",
+        "ЄДРПОУ/ІПН отримувача", "Назва отримувача",
+        "IBAN платника", "IBAN отримувача",
+    ),
+}
 HYPHENS = str.maketrans({"‐": "-", "‑": "-", "–": "-", "—": "-", "−": "-"})
 
 
@@ -95,10 +114,10 @@ def parse_invoice(path: Path) -> Payment:
     supplier_section = text[supplier.end():buyer.start()]
     recipient_name = " ".join(supplier.group(1).split()).strip()
     buyer_name = normalize(buyer.group(1).strip().rstrip("\\").strip())
-    payer = next((key for key, (name, _) in PAYERS.items() if normalize(name) == buyer_name), None)
+    payer = next((key for key, details in PAYERS.items() if normalize(details.name) == buyer_name), None)
     if payer is None:
         raise ValueError(f"неизвестный покупатель: {buyer.group(1).strip()}")
-    if not valid_iban(PAYERS[payer][1]):
+    if not valid_iban(PAYERS[payer].iban):
         raise ValueError("неверный IBAN платника в константах")
 
     account = one_match(
@@ -149,35 +168,43 @@ def read_payments(directory: Path) -> list[Payment]:
     return payments
 
 
-def build_workbook(template: Path, payments: list[Payment]) -> bytes:
+def build_workbook(template: Path, payments: list[Payment], bank: str) -> bytes:
+    if bank == "novapay" and any(p.currency != "UAH" for p in payments):
+        raise ValueError("NovaPay: поддерживаются только счета в UAH")
     book = load_workbook(template)
     try:
+        expected = tuple(normalize(h) for h in BANK_HEADERS[bank])
         matching = [
             sheet for sheet in book.worksheets
-            if tuple(normalize(str(sheet.cell(1, i).value or "")) for i in range(1, 9))
-            == tuple(normalize(h) for h in HEADERS)
+            if tuple(normalize(str(sheet.cell(1, i).value or "")) for i in range(1, 9)) == expected
         ]
         if len(matching) != 1:
-            raise ValueError("в шаблоне не найден единственный лист с ожидаемыми 8 столбцами")
+            raise ValueError(f"{bank}: не найден единственный лист с ожидаемыми 8 столбцами")
         sheet = matching[0]
         if any(cell.value is not None for row in sheet.iter_rows(min_row=2, max_col=8) for cell in row):
-            raise ValueError("шаблон уже содержит платежи; используйте пустой банковский шаблон")
+            raise ValueError(f"{bank}: шаблон уже содержит платежи")
 
         styles = [copy(sheet.cell(2, col)._style) for col in range(1, 9)]
         for index, payment in enumerate(payments, start=1):
-            row_number = index + 1
-            values = (
-                index, PAYERS[payment.payer][1], float(payment.amount), payment.currency,
-                payment.recipient_iban, payment.recipient_name, payment.recipient_code, payment.purpose,
-            )
+            payer = PAYERS[payment.payer]
+            if bank == "monobank":
+                values = (
+                    index, payer.iban, float(payment.amount), payment.currency,
+                    payment.recipient_iban, payment.recipient_name, payment.recipient_code, payment.purpose,
+                )
+            else:
+                values = (
+                    float(payment.amount), "UAH", payment.purpose, payer.tax_id,
+                    payment.recipient_code, payment.recipient_name, payer.iban, payment.recipient_iban,
+                )
             for col, value in enumerate(values, start=1):
-                cell = sheet.cell(row_number, col)
+                cell = sheet.cell(index + 1, col)
                 cell._style = copy(styles[col - 1])
                 cell.value = value
                 if isinstance(value, str):
                     cell.data_type = "s"
                     cell.number_format = "@"
-                elif col == 3:
+                elif (bank == "monobank" and col == 3) or (bank == "novapay" and col == 1):
                     cell.number_format = "0.00"
         stream = BytesIO()
         book.save(stream)
@@ -186,19 +213,19 @@ def build_workbook(template: Path, payments: list[Payment]) -> bytes:
         book.close()
 
 
-def write_new_files(output_dir: Path, workbooks: dict[str, bytes]) -> list[Path]:
+def write_new_files(output_dir: Path, workbooks: dict[tuple[str, str], bytes]) -> list[Path]:
     output_dir.mkdir(parents=True, exist_ok=True)
-    # Keep previous batches intact, including when only one payer is present.
+    # Use one suffix for the entire batch and preserve earlier files.
     suffix = ""
     batch = 1
-    while any((output_dir / f"monobank-import-payments-{key}{suffix}.xlsx").exists()
-              for key in workbooks):
+    while any((output_dir / f"{bank}-import-payments-{payer}{suffix}.xlsx").exists()
+              for bank, payer in workbooks):
         batch += 1
         suffix = f"-{batch}"
     written: list[Path] = []
     try:
-        for key, data in workbooks.items():
-            path = output_dir / f"monobank-import-payments-{key}{suffix}.xlsx"
+        for (bank, payer), data in workbooks.items():
+            path = output_dir / f"{bank}-import-payments-{payer}{suffix}.xlsx"
             with path.open("xb") as stream:
                 written.append(path)
                 stream.write(data)
@@ -210,29 +237,41 @@ def write_new_files(output_dir: Path, workbooks: dict[str, bytes]) -> list[Path]
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Заполнение шаблона платежей monobank из PDF-счетов")
-    parser.add_argument("--input-dir", type=Path, default=DEFAULT_INVOICE_DIR, help="Папка с PDF")
-    parser.add_argument("--template", type=Path, help="Путь к пустому XLSX-шаблону")
+    parser = argparse.ArgumentParser(description="Заполнение шаблонов monobank и NovaPay из PDF-счетов")
+    parser.add_argument("--input-dir", type=Path, default=DEFAULT_INVOICE_DIR, help="Папка с PDF и шаблонами")
+    parser.add_argument("--bank", choices=("monobank", "novapay", "both"),
+                        help="Банк, по умолчанию оба")
+    parser.add_argument("--template", type=Path, help="Другой шаблон для одного банка")
     parser.add_argument("--output-dir", type=Path, help="Папка результата, по умолчанию папка PDF")
-    parser.add_argument("--dry-run", action="store_true", help="Только проверить данные")
+    parser.add_argument("--dry-run", action="store_true", help="Только проверить данные и шаблоны")
     args = parser.parse_args()
-    template = args.template or args.input_dir / TEMPLATE_NAME
+    selection = args.bank or ("monobank" if args.template else "both")
+    banks = list(BANK_HEADERS) if selection == "both" else [selection]
     output_dir = args.output_dir or args.input_dir
     try:
-        if not template.is_file():
-            raise ValueError(f"шаблон не найден: {template}")
+        if args.template and len(banks) != 1:
+            raise ValueError("--template требует выбора одного банка")
+        templates = {
+            bank: args.template or args.input_dir / f"{bank}-import-payments.xlsx"
+            for bank in banks
+        }
+        for template in templates.values():
+            if not template.is_file():
+                raise ValueError(f"шаблон не найден: {template}")
         payments = read_payments(args.input_dir)
         groups: dict[str, list[Payment]] = defaultdict(list)
         for payment in payments:
             groups[payment.payer].append(payment)
-        # Validate the template even in dry-run mode.
-        workbooks = {key: build_workbook(template, groups[key]) for key in sorted(groups)}
-        for key in sorted(groups):
+        workbooks = {
+            (bank, payer): build_workbook(templates[bank], groups[payer], bank)
+            for bank in banks for payer in sorted(groups)
+        }
+        for payer in sorted(groups):
             totals: dict[str, Decimal] = defaultdict(Decimal)
-            for payment in groups[key]:
+            for payment in groups[payer]:
                 totals[payment.currency] += payment.amount
             summary = ", ".join(f"{amount:.2f} {currency}" for currency, amount in sorted(totals.items()))
-            print(f"{key}: {len(groups[key])} платеж(ей), {summary}")
+            print(f"{payer}: {len(groups[payer])} платеж(ей), {summary}")
         if args.dry_run:
             print("Проверка завершена. Файлы не созданы.")
         else:
@@ -246,5 +285,6 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
 
 
